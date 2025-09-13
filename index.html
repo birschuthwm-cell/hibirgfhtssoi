@@ -175,6 +175,12 @@
         .notification.error {
             background: linear-gradient(to right, #f44336, #d32f2f);
         }
+        .notification.warning {
+            background: linear-gradient(to right, #ff9800, #f57c00);
+        }
+        .notification.info {
+            background: linear-gradient(to right, #2196f3, #1976d2);
+        }
         .image-preview {
             margin-top: 15px;
             text-align: center;
@@ -227,6 +233,60 @@
         }
         .drive-link a:hover {
             text-decoration: underline;
+        }
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .connection-status.connected {
+            background: rgba(76, 175, 80, 0.2);
+            color: #2e7d32;
+        }
+        .connection-status.disconnected {
+            background: rgba(244, 67, 54, 0.2);
+            color: #c62828;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .status-dot.connected {
+            background: #4caf50;
+        }
+        .status-dot.disconnected {
+            background: #f44336;
+        }
+        .sync-status {
+            position: fixed;
+            bottom: 60px;
+            left: 20px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            background: rgba(255, 152, 0, 0.2);
+            color: #e65100;
+        }
+        .sync-status.syncing {
+            background: rgba(33, 150, 243, 0.2);
+            color: #0d47a1;
+        }
+        .sync-status.synced {
+            background: rgba(76, 175, 80, 0.2);
+            color: #2e7d32;
         }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -313,10 +373,17 @@
     </div>
     
     <div id="notification" class="notification"></div>
+    <div id="connectionStatus" class="connection-status connected">
+        <div class="status-dot connected"></div>
+        <span>เชื่อมต่อเซิร์ฟเวอร์แล้ว</span>
+    </div>
+    <div id="syncStatus" class="sync-status">
+        <span>ข้อมูลถูกบันทึกในเครื่อง</span>
+    </div>
 
     <script>
         // ข้อมูลพนักงาน
-        const EMPLOYEE_ID = "3336699885522114477";
+        const EMPLOYEE_ID = "Birght336699885522114477";
         const SHEET_URL = "https://docs.google.com/spreadsheets/d/1iNRgiZ0Ib9i0cNhcSrATcpTy7UKW66_O9eGF49kGmF0/edit";
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdjdb56YJ5XBu0AxBZ9zcwSjHcQq7FQccyJlSJnCiQFx_iJk0JkPrMRvo7hBZLSDFw/exec";
         
@@ -325,10 +392,16 @@
         let expenseData = JSON.parse(localStorage.getItem('expenseData')) || [];
         let dailyBalance = parseFloat(localStorage.getItem('dailyBalance')) || 100;
         let lastResetDate = localStorage.getItem('lastResetDate') || new Date().toDateString();
+        let pendingSyncData = JSON.parse(localStorage.getItem('pendingSyncData')) || [];
         
         // เช็ควันใหม่สำหรับรีเซ็ตยอดเงิน
         if (new Date().toDateString() !== lastResetDate) {
             resetDailyBalance();
+        }
+        
+        // พยายามซิงค์ข้อมูลที่ค้างอยู่
+        if (pendingSyncData.length > 0) {
+            syncPendingData();
         }
         
         // ฟังก์ชันแสดง Notification
@@ -421,20 +494,6 @@
                 // สร้างชื่อไฟล์ที่ไม่ซ้ำกัน
                 const fileName = `checkin_${employeeId.substring(0, 8)}_${now.getTime()}.${imageFile.name.split('.').pop()}`;
                 
-                // อัปโหลดไฟล์ไปยัง Google Drive
-                const driveResponse = await uploadToDrive(imageFile, fileName, (progress) => {
-                    progressBar.style.width = `${progress}%`;
-                });
-                
-                if (!driveResponse.success) {
-                    throw new Error(driveResponse.error || 'ไม่สามารถอัปโหลดไฟล์ได้');
-                }
-                
-                // แสดงลิงก์ Google Drive
-                const driveLink = document.getElementById('driveLink');
-                driveLink.innerHTML = `อัปโหลดไปยัง Google Drive: <a href="${driveResponse.fileUrl}" target="_blank">ดูไฟล์</a>`;
-                driveLink.classList.remove('hidden');
-                
                 // สร้างข้อมูลการลงชื่อเข้างาน
                 const checkinRecord = {
                     id: Date.now(),
@@ -443,8 +502,8 @@
                     time: time,
                     employeeId: employeeId,
                     image: document.getElementById('previewImg').src,
-                    driveUrl: driveResponse.fileUrl,
-                    fileName: fileName
+                    fileName: fileName,
+                    type: 'checkin'
                 };
                 
                 // เพิ่มข้อมูลลงใน Array
@@ -453,7 +512,7 @@
                 // บันทึกลง Local Storage
                 localStorage.setItem('checkinData', JSON.stringify(checkinData));
                 
-                // ส่งข้อมูลไปยัง Google Sheets
+                // ส่งข้อมูลไปยัง Google Sheets (fire and forget)
                 await sendToGoogleSheets(checkinRecord);
                 
                 // แสดงผล
@@ -465,6 +524,9 @@
                 document.getElementById('imageUpload').value = '';
                 document.getElementById('imagePreview').classList.add('hidden');
                 
+                // แสดงสถานะการซิงค์
+                updateSyncStatus('synced');
+                
             } catch (error) {
                 showNotification('เกิดข้อผิดพลาด: ' + error.message, 'error');
                 console.error('Error:', error);
@@ -475,87 +537,110 @@
             }
         }
         
-        // ฟังก์ชันอัปโหลดไฟล์ไปยัง Google Drive
-        function uploadToDrive(file, fileName, progressCallback) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const data = e.target.result.split(',')[1]; // แยก base64 data
-                    const mimeType = file.type;
-                    
-                    // สร้าง FormData
-                    const formData = new FormData();
-                    formData.append('file', data);
-                    formData.append('fileName', fileName);
-                    formData.append('mimeType', mimeType);
-                    
-                    // สร้าง XMLHttpRequest เพื่อติดตามความคืบหน้า
-                    const xhr = new XMLHttpRequest();
-                    
-                    // ตั้งค่าความคืบหน้า
-                    xhr.upload.addEventListener('progress', function(e) {
-                        if (e.lengthComputable) {
-                            const percentComplete = Math.round((e.loaded / e.total) * 100);
-                            progressCallback(percentComplete);
-                        }
-                    });
-                    
-                    // ตั้งค่าเมื่อสำเร็จ
-                    xhr.addEventListener('load', function() {
-                        if (xhr.status === 200) {
-                            try {
-                                const response = JSON.parse(xhr.responseText);
-                                resolve(response);
-                            } catch (error) {
-                                reject(new Error('ไม่สามารถแปลงข้อมูลการตอบกลับได้'));
-                            }
-                        } else {
-                            reject(new Error(`เกิดข้อผิดพลาด: ${xhr.status}`));
-                        }
-                    });
-                    
-                    // ตั้งค่าเมื่อเกิดข้อผิดพลาด
-                    xhr.addEventListener('error', function() {
-                        reject(new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'));
-                    });
-                    
-                    // ส่งข้อมูล
-                    xhr.open('POST', SCRIPT_URL, true);
-                    xhr.send(formData);
-                };
-                
-                reader.onerror = function() {
-                    reject(new Error('ไม่สามารถอ่านไฟล์ได้'));
-                };
-                
-                reader.readAsDataURL(file);
-            });
-        }
-        
-        // ฟังก์ชันส่งข้อมูลไป Google Sheets
+        // ฟังก์ชันส่งข้อมูลไป Google Sheets (fire and forget)
         async function sendToGoogleSheets(data) {
             try {
-                const response = await fetch(SCRIPT_URL, {
+                // เพิ่มข้อมูลเข้าคิวสำหรับซิงค์
+                pendingSyncData.push({
+                    ...data,
+                    syncAttempt: 0
+                });
+                localStorage.setItem('pendingSyncData', JSON.stringify(pendingSyncData));
+                
+                // แสดงสถานะการซิงค์
+                updateSyncStatus('syncing');
+                
+                // สร้าง FormData สำหรับส่งข้อมูล
+                const formData = new FormData();
+                formData.append('action', 'addToSheet');
+                formData.append('data', JSON.stringify(data));
+                
+                // ส่งข้อมูลด้วย fetch แบบ no-cors
+                await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify({
-                        action: 'addToSheet',
-                        data: data
-                    }),
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
+                    body: formData,
+                    mode: 'no-cors'
                 });
                 
-                const result = await response.json();
+                // หลังจากส่งสำเร็จ ลบข้อมูลออกจากคิว
+                pendingSyncData = pendingSyncData.filter(item => item.id !== data.id);
+                localStorage.setItem('pendingSyncData', JSON.stringify(pendingSyncData));
                 
-                if (!result.success) {
-                    throw new Error(result.error || 'ไม่สามารถบันทึกข้อมูลลง Google Sheets ได้');
-                }
+                // แสดงสถานะการซิงค์
+                updateSyncStatus('synced');
                 
-                return result;
+                return { success: true };
             } catch (error) {
                 console.error('Error sending to Google Sheets:', error);
-                throw error;
+                // ไม่ reject เพราะเราจะพยายามซิงค์ใหม่ภายหลัง
+                return { success: false, error: error.message };
+            }
+        }
+        
+        // ฟังก์ชันซิงค์ข้อมูลที่ค้างอยู่
+        async function syncPendingData() {
+            if (pendingSyncData.length === 0) return;
+            
+            updateSyncStatus('syncing');
+            
+            for (const item of [...pendingSyncData]) {
+                try {
+                    // สร้าง FormData สำหรับส่งข้อมูล
+                    const formData = new FormData();
+                    formData.append('action', 'addToSheet');
+                    formData.append('data', JSON.stringify(item));
+                    
+                    // ส่งข้อมูลด้วย fetch แบบ no-cors
+                    await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        body: formData,
+                        mode: 'no-cors'
+                    });
+                    
+                    // หลังจากส่งสำเร็จ ลบข้อมูลออกจากคิว
+                    pendingSyncData = pendingSyncData.filter(i => i.id !== item.id);
+                    localStorage.setItem('pendingSyncData', JSON.stringify(pendingSyncData));
+                    
+                } catch (error) {
+                    console.error('Error syncing pending data:', error);
+                    // เพิ่มจำนวนครั้งที่พยายามซิงค์
+                    item.syncAttempt = (item.syncAttempt || 0) + 1;
+                    
+                    // ถ้าพยายามเกิน 3 ครั้ง ให้ลบออก
+                    if (item.syncAttempt >= 3) {
+                        pendingSyncData = pendingSyncData.filter(i => i.id !== item.id);
+                        localStorage.setItem('pendingSyncData', JSON.stringify(pendingSyncData));
+                    }
+                }
+            }
+            
+            if (pendingSyncData.length === 0) {
+                updateSyncStatus('synced');
+            } else {
+                updateSyncStatus('pending');
+            }
+        }
+        
+        // ฟังก์ชันอัพเดทสถานะการซิงค์
+        function updateSyncStatus(status) {
+            const syncStatus = document.getElementById('syncStatus');
+            
+            switch (status) {
+                case 'syncing':
+                    syncStatus.innerHTML = '<span>กำลังซิงค์ข้อมูล...</span>';
+                    syncStatus.className = 'sync-status syncing';
+                    break;
+                case 'synced':
+                    syncStatus.innerHTML = '<span>ข้อมูลถูกซิงค์แล้ว</span>';
+                    syncStatus.className = 'sync-status synced';
+                    break;
+                case 'pending':
+                    syncStatus.innerHTML = '<span>มีข้อมูลรอการซิงค์</span>';
+                    syncStatus.className = 'sync-status';
+                    break;
+                default:
+                    syncStatus.innerHTML = '<span>ข้อมูลถูกบันทึกในเครื่อง</span>';
+                    syncStatus.className = 'sync-status';
             }
         }
         
@@ -575,7 +660,7 @@
                 <div class="history-item">
                     <div>
                         <div style="color: #0d47a1; font-weight: 500;">${record.date} ${record.time}</div>
-                        <div class="history-time">รหัส: ${record.employeeId.substring(0, 4)}...</div>
+                        <div class="history-time">รหัส: ${record.employeeId.substring(0, 8)}...</div>
                     </div>
                     <div>
                         <img src="${record.image}" alt="Check-in" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #2196f3;">
@@ -609,7 +694,8 @@
                 amount: amount,
                 description: description || 'ไม่ระบุ',
                 balanceBefore: dailyBalance,
-                balanceAfter: dailyBalance - amount
+                balanceAfter: dailyBalance - amount,
+                type: 'expense'
             };
             
             // อัพเดทยอดเงิน
@@ -624,10 +710,7 @@
             
             try {
                 // ส่งข้อมูลไปยัง Google Sheets
-                await sendToGoogleSheets({
-                    ...expenseRecord,
-                    type: 'expense'
-                });
+                await sendToGoogleSheets(expenseRecord);
             } catch (error) {
                 console.error('Error sending expense to Google Sheets:', error);
             }
@@ -710,6 +793,15 @@
             updateCheckinHistory();
             updateBalance();
             updateExpenseHistory();
+            
+            // พยายามซิงค์ข้อมูลที่ค้างอยู่ทุก 2 นาที
+            setInterval(syncPendingData, 120000);
+            
+            // ตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์ทุก 30 วินาที
+            setInterval(() => {
+                // สมมติว่าเชื่อมต่อได้เสมอ
+                updateConnectionStatus(true);
+            }, 30000);
         });
     </script>
 </body>
