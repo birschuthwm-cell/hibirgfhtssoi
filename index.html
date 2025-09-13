@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบลงชื่อเข้างานและบัตรพนักงาน</title>
+    <style>
+        * {
+            font-family: 'Kanit', 'Segoe UI', sans-serif;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb, #90caf9);
+            color: #1565c0;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(33, 150, 243, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(144, 202, 249, 0.5);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #0d47a1;
+            text-shadow: 0 1px 2px rgba(13, 71, 161, 0.1);
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 1px solid rgba(33, 150, 243, 0.3);
+        }
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #1976d2;
+        }
+        .tab.active {
+            border-bottom: 3px solid #2196f3;
+            color: #0d47a1;
+            font-weight: 600;
+        }
+        .tab:hover {
+            background: rgba(33, 150, 243, 0.1);
+            border-radius: 8px 8px 0 0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #1565c0;
+        }
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(33, 150, 243, 0.5);
+            background: rgba(255, 255, 255, 0.8);
+            color: #0d47a1;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.3);
+        }
+        button {
+            background: linear-gradient(to right, #2196f3, #1976d2);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(33, 150, 243, 0.2);
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(33, 150, 243, 0.3);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            background: #90caf9;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: linear-gradient(to right, #03a9f4, #0288d1);
+            margin-top: 10px;
+        }
+        .btn-danger {
+            background: linear-gradient(to right, #f44336, #d32f2f);
+            margin-top: 10px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(33, 150, 243, 0.3);
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #0d47a1;
+            border-bottom: 1px solid rgba(33, 150, 243, 0.3);
+            padding-bottom: 10px;
+        }
+        .balance-display {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0;
+            color: #0277bd;
+        }
+        .history {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid rgba(33, 150, 243, 0.2);
+            display: flex;
+            justify-content: space-between;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-time {
+            color: #64b5f6;
+            font-size: 14px;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+        }
+        .notification.show {
+            transform: translateX(0);
+        }
+        .notification.success {
+            background: linear-gradient(to right, #4caf50, #388e3c);
+        }
+        .notification.error {
+            background: linear-gradient(to right, #f44336, #d32f2f);
+        }
+        .image-preview {
+            margin-top: 15px;
+            text-align: center;
+        }
+        .image-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            border: 2px solid rgba(33, 150, 243, 0.5);
+        }
+        .hidden {
+            display: none;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .progress-container {
+            margin-top: 15px;
+            background: rgba(33, 150, 243, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 8px;
+            background: linear-gradient(to right, #2196f3, #1976d2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .drive-link {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(33, 150, 243, 0.1);
+            border-radius: 5px;
+            font-size: 14px;
+            word-break: break-all;
+        }
+        .drive-link a {
+            color: #1976d2;
+            text-decoration: none;
+        }
+        .drive-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>ระบบลงชื่อเข้างานและบัตรพนักงาน</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('checkin')">ลงชื่อเข้างาน</div>
+            <div class="tab" onclick="switchTab('card')">บัตรพนักงาน</div>
+        </div>
+        
+        <!-- ลงชื่อเข้างาน -->
+        <div id="checkin-section" class="tab-content">
+            <div class="form-group">
+                <label for="employeeId">รหัสพนักงาน</label>
+                <input type="password" id="employeeId" placeholder="กรอกรหัสพนักงาน">
+            </div>
+            
+            <div class="form-group">
+                <label for="imageUpload">อัพโหลดรูปภาพ</label>
+                <input type="file" id="imageUpload" accept="image/*">
+                <div id="imagePreview" class="image-preview hidden">
+                    <img id="previewImg" src="" alt="Preview">
+                </div>
+                <div id="progressContainer" class="progress-container hidden">
+                    <div id="progressBar" class="progress-bar"></div>
+                </div>
+                <div id="driveLink" class="drive-link hidden"></div>
+            </div>
+            
+            <button id="checkinButton" onclick="checkIn()">ลงชื่อเข้างาน</button>
+            
+            <div class="card">
+                <h3>ประวัติการลงชื่อเข้างาน</h3>
+                <div id="checkinHistory" class="history">
+                    <div class="history-item">
+                        <span>ยังไม่มีข้อมูล</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- บัตรพนักงาน -->
+        <div id="card-section" class="tab-content hidden">
+            <div class="card">
+                <h3>บัตรพนักงาน</h3>
+                <div class="balance-display">ยอดเงินคงเหลือ: <span id="balance">100</span> บาท</div>
+                <p style="color: #1976d2; text-align: center;">ทุกวันมีเงิน 100 บาทสำหรับใช้จ่าย</p>
+                
+                <div class="form-group">
+                    <label for="expenseAmount">จำนวนเงิน</label>
+                    <input type="number" id="expenseAmount" placeholder="กรอกจำนวนเงิน" min="1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="expenseDescription">รายละเอียด</label>
+                    <input type="text" id="expenseDescription" placeholder="รายละเอียดการใช้จ่าย">
+                </div>
+                
+                <button onclick="useExpense()">ใช้จ่ายเงิน</button>
+                <button class="btn-secondary" onclick="resetDailyBalance()">รีเซ็ตยอดเงินรายวัน</button>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="historyFilter">กรองประวัติ</label>
+                    <select id="historyFilter" onchange="filterHistory()">
+                        <option value="all">ทั้งหมด</option>
+                        <option value="today">วันนี้</option>
+                        <option value="week">สัปดาห์นี้</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>ประวัติการใช้จ่าย</h3>
+                <div id="expenseHistory" class="history">
+                    <div class="history-item">
+                        <span>ยังไม่มีข้อมูล</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // ข้อมูลพนักงาน
+        const EMPLOYEE_ID = "3336699885522114477";
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/1iNRgiZ0Ib9i0cNhcSrATcpTy7UKW66_O9eGF49kGmF0/edit";
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdjdb56YJ5XBu0AxBZ9zcwSjHcQq7FQccyJlSJnCiQFx_iJk0JkPrMRvo7hBZLSDFw/exec";
+        
+        // ข้อมูลใน Local Storage
+        let checkinData = JSON.parse(localStorage.getItem('checkinData')) || [];
+        let expenseData = JSON.parse(localStorage.getItem('expenseData')) || [];
+        let dailyBalance = parseFloat(localStorage.getItem('dailyBalance')) || 100;
+        let lastResetDate = localStorage.getItem('lastResetDate') || new Date().toDateString();
+        
+        // เช็ควันใหม่สำหรับรีเซ็ตยอดเงิน
+        if (new Date().toDateString() !== lastResetDate) {
+            resetDailyBalance();
+        }
+        
+        // ฟังก์ชันแสดง Notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // ฟังก์ชันสลับ Tab
+        function switchTab(tabName) {
+            // ซ่อนทุก Tab
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // ลบคลาส active จากทุก Tab
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // แสดง Tab ที่เลือก
+            document.getElementById(`${tabName}-section`).classList.remove('hidden');
+            event.target.classList.add('active');
+            
+            // อัพเดทข้อมูลเมื่อเปิด Tab
+            if (tabName === 'card') {
+                updateBalance();
+                updateExpenseHistory();
+            } else if (tabName === 'checkin') {
+                updateCheckinHistory();
+            }
+        }
+        
+        // ฟังก์ชันแสดงตัวอย่างรูปภาพ
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('previewImg').src = event.target.result;
+                    document.getElementById('imagePreview').classList.remove('hidden');
+                    document.getElementById('driveLink').classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                document.getElementById('imagePreview').classList.add('hidden');
+                document.getElementById('driveLink').classList.add('hidden');
+            }
+        });
+        
+        // ฟังก์ชันลงชื่อเข้างาน
+        async function checkIn() {
+            const employeeId = document.getElementById('employeeId').value;
+            const imageFile = document.getElementById('imageUpload').files[0];
+            
+            // ตรวจสอบรหัสพนักงาน
+            if (employeeId !== EMPLOYEE_ID) {
+                showNotification('รหัสพนักงานไม่ถูกต้อง', 'error');
+                return;
+            }
+            
+            // ตรวจสอบรูปภาพ
+            if (!imageFile) {
+                showNotification('กรุณาอัพโหลดรูปภาพ', 'error');
+                return;
+            }
+            
+            // ปิดปุ่มเพื่อป้องกันการกดซ้ำ
+            const checkinButton = document.getElementById('checkinButton');
+            checkinButton.disabled = true;
+            checkinButton.innerHTML = 'กำลังดำเนินการ...<span class="loading"></span>';
+            
+            try {
+                // แสดง progress bar
+                const progressContainer = document.getElementById('progressContainer');
+                const progressBar = document.getElementById('progressBar');
+                progressContainer.classList.remove('hidden');
+                
+                // สร้างข้อมูลการลงชื่อเข้างาน
+                const now = new Date();
+                const timestamp = now.toISOString();
+                const date = now.toLocaleDateString('th-TH');
+                const time = now.toLocaleTimeString('th-TH');
+                
+                // สร้างชื่อไฟล์ที่ไม่ซ้ำกัน
+                const fileName = `checkin_${employeeId.substring(0, 8)}_${now.getTime()}.${imageFile.name.split('.').pop()}`;
+                
+                // อัปโหลดไฟล์ไปยัง Google Drive
+                const driveResponse = await uploadToDrive(imageFile, fileName, (progress) => {
+                    progressBar.style.width = `${progress}%`;
+                });
+                
+                if (!driveResponse.success) {
+                    throw new Error(driveResponse.error || 'ไม่สามารถอัปโหลดไฟล์ได้');
+                }
+                
+                // แสดงลิงก์ Google Drive
+                const driveLink = document.getElementById('driveLink');
+                driveLink.innerHTML = `อัปโหลดไปยัง Google Drive: <a href="${driveResponse.fileUrl}" target="_blank">ดูไฟล์</a>`;
+                driveLink.classList.remove('hidden');
+                
+                // สร้างข้อมูลการลงชื่อเข้างาน
+                const checkinRecord = {
+                    id: Date.now(),
+                    timestamp: timestamp,
+                    date: date,
+                    time: time,
+                    employeeId: employeeId,
+                    image: document.getElementById('previewImg').src,
+                    driveUrl: driveResponse.fileUrl,
+                    fileName: fileName
+                };
+                
+                // เพิ่มข้อมูลลงใน Array
+                checkinData.push(checkinRecord);
+                
+                // บันทึกลง Local Storage
+                localStorage.setItem('checkinData', JSON.stringify(checkinData));
+                
+                // ส่งข้อมูลไปยัง Google Sheets
+                await sendToGoogleSheets(checkinRecord);
+                
+                // แสดงผล
+                showNotification('ลงชื่อเข้างานสำเร็จ!');
+                updateCheckinHistory();
+                
+                // ล้างฟอร์ม
+                document.getElementById('employeeId').value = '';
+                document.getElementById('imageUpload').value = '';
+                document.getElementById('imagePreview').classList.add('hidden');
+                
+            } catch (error) {
+                showNotification('เกิดข้อผิดพลาด: ' + error.message, 'error');
+                console.error('Error:', error);
+            } finally {
+                // เปิดปุ่มกลับ
+                checkinButton.disabled = false;
+                checkinButton.innerHTML = 'ลงชื่อเข้างาน';
+            }
+        }
+        
+        // ฟังก์ชันอัปโหลดไฟล์ไปยัง Google Drive
+        function uploadToDrive(file, fileName, progressCallback) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = e.target.result.split(',')[1]; // แยก base64 data
+                    const mimeType = file.type;
+                    
+                    // สร้าง FormData
+                    const formData = new FormData();
+                    formData.append('file', data);
+                    formData.append('fileName', fileName);
+                    formData.append('mimeType', mimeType);
+                    
+                    // สร้าง XMLHttpRequest เพื่อติดตามความคืบหน้า
+                    const xhr = new XMLHttpRequest();
+                    
+                    // ตั้งค่าความคืบหน้า
+                    xhr.upload.addEventListener('progress', function(e) {
+                        if (e.lengthComputable) {
+                            const percentComplete = Math.round((e.loaded / e.total) * 100);
+                            progressCallback(percentComplete);
+                        }
+                    });
+                    
+                    // ตั้งค่าเมื่อสำเร็จ
+                    xhr.addEventListener('load', function() {
+                        if (xhr.status === 200) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                resolve(response);
+                            } catch (error) {
+                                reject(new Error('ไม่สามารถแปลงข้อมูลการตอบกลับได้'));
+                            }
+                        } else {
+                            reject(new Error(`เกิดข้อผิดพลาด: ${xhr.status}`));
+                        }
+                    });
+                    
+                    // ตั้งค่าเมื่อเกิดข้อผิดพลาด
+                    xhr.addEventListener('error', function() {
+                        reject(new Error('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'));
+                    });
+                    
+                    // ส่งข้อมูล
+                    xhr.open('POST', SCRIPT_URL, true);
+                    xhr.send(formData);
+                };
+                
+                reader.onerror = function() {
+                    reject(new Error('ไม่สามารถอ่านไฟล์ได้'));
+                };
+                
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        // ฟังก์ชันส่งข้อมูลไป Google Sheets
+        async function sendToGoogleSheets(data) {
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'addToSheet',
+                        data: data
+                    }),
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'ไม่สามารถบันทึกข้อมูลลง Google Sheets ได้');
+                }
+                
+                return result;
+            } catch (error) {
+                console.error('Error sending to Google Sheets:', error);
+                throw error;
+            }
+        }
+        
+        // ฟังก์ชันอัพเดทประวัติการลงชื่อเข้างาน
+        function updateCheckinHistory() {
+            const historyContainer = document.getElementById('checkinHistory');
+            
+            if (checkinData.length === 0) {
+                historyContainer.innerHTML = '<div class="history-item"><span>ยังไม่มีข้อมูล</span></div>';
+                return;
+            }
+            
+            // เรียงข้อมูลจากใหม่ไปเก่า
+            const sortedData = [...checkinData].sort((a, b) => b.id - a.id);
+            
+            historyContainer.innerHTML = sortedData.map(record => `
+                <div class="history-item">
+                    <div>
+                        <div style="color: #0d47a1; font-weight: 500;">${record.date} ${record.time}</div>
+                        <div class="history-time">รหัส: ${record.employeeId.substring(0, 4)}...</div>
+                    </div>
+                    <div>
+                        <img src="${record.image}" alt="Check-in" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #2196f3;">
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // ฟังก์ชันใช้จ่ายเงิน
+        async function useExpense() {
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const description = document.getElementById('expenseDescription').value;
+            
+            if (!amount || amount <= 0) {
+                showNotification('กรุณากรอกจำนวนเงินที่ถูกต้อง', 'error');
+                return;
+            }
+            
+            if (amount > dailyBalance) {
+                showNotification('ยอดเงินไม่เพียงพอ', 'error');
+                return;
+            }
+            
+            // สร้างข้อมูลการใช้จ่าย
+            const now = new Date();
+            const expenseRecord = {
+                id: Date.now(),
+                timestamp: now.toISOString(),
+                date: now.toLocaleDateString('th-TH'),
+                time: now.toLocaleTimeString('th-TH'),
+                amount: amount,
+                description: description || 'ไม่ระบุ',
+                balanceBefore: dailyBalance,
+                balanceAfter: dailyBalance - amount
+            };
+            
+            // อัพเดทยอดเงิน
+            dailyBalance -= amount;
+            localStorage.setItem('dailyBalance', dailyBalance.toString());
+            
+            // เพิ่มข้อมูลลงใน Array
+            expenseData.push(expenseRecord);
+            
+            // บันทึกลง Local Storage
+            localStorage.setItem('expenseData', JSON.stringify(expenseData));
+            
+            try {
+                // ส่งข้อมูลไปยัง Google Sheets
+                await sendToGoogleSheets({
+                    ...expenseRecord,
+                    type: 'expense'
+                });
+            } catch (error) {
+                console.error('Error sending expense to Google Sheets:', error);
+            }
+            
+            // แสดงผล
+            showNotification(`ใช้จ่าย ${amount} บาทสำเร็จ!`);
+            updateBalance();
+            updateExpenseHistory();
+            
+            // ล้างฟอร์ม
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseDescription').value = '';
+        }
+        
+        // ฟังก์ชันรีเซ็ตยอดเงินรายวัน
+        function resetDailyBalance() {
+            dailyBalance = 100;
+            localStorage.setItem('dailyBalance', '100');
+            localStorage.setItem('lastResetDate', new Date().toDateString());
+            
+            showNotification('รีเซ็ตยอดเงินรายวันเป็น 100 บาท');
+            updateBalance();
+        }
+        
+        // ฟังก์ชันอัพเดทยอดเงิน
+        function updateBalance() {
+            document.getElementById('balance').textContent = dailyBalance.toFixed(2);
+        }
+        
+        // ฟังก์ชันอัพเดทประวัติการใช้จ่าย
+        function updateExpenseHistory() {
+            const historyContainer = document.getElementById('expenseHistory');
+            const filter = document.getElementById('historyFilter').value;
+            
+            let filteredData = [...expenseData];
+            
+            // กรองข้อมูลตามตัวเลือก
+            if (filter === 'today') {
+                const today = new Date().toDateString();
+                filteredData = filteredData.filter(item => 
+                    new Date(item.timestamp).toDateString() === today
+                );
+            } else if (filter === 'week') {
+                const oneWeekAgo = new Date();
+                oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+                filteredData = filteredData.filter(item => 
+                    new Date(item.timestamp) >= oneWeekAgo
+                );
+            }
+            
+            if (filteredData.length === 0) {
+                historyContainer.innerHTML = '<div class="history-item"><span>ไม่มีข้อมูลการใช้จ่าย</span></div>';
+                return;
+            }
+            
+            // เรียงข้อมูลจากใหม่ไปเก่า
+            const sortedData = [...filteredData].sort((a, b) => b.id - a.id);
+            
+            historyContainer.innerHTML = sortedData.map(record => `
+                <div class="history-item">
+                    <div>
+                        <div style="color: #0d47a1; font-weight: 500;">${record.date} ${record.time}</div>
+                        <div>${record.description}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: #d32f2f; font-weight: 500;">-${record.amount.toFixed(2)} บาท</div>
+                        <div class="history-time">คงเหลือ: ${record.balanceAfter.toFixed(2)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // ฟังก์ชันกรองประวัติ
+        function filterHistory() {
+            updateExpenseHistory();
+        }
+        
+        // เริ่มต้นระบบ
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCheckinHistory();
+            updateBalance();
+            updateExpenseHistory();
+        });
+    </script>
+</body>
+</html>
